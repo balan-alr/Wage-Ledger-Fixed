@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wage Ledger</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#eef3ef;color:#172b24;font:16px system-ui,sans-serif}header{background:#102e26;color:white}nav,main{max-width:980px;margin:auto;padding:20px 24px}nav,.row,.entry{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav strong{font-size:22px}nav select{background:#21473c;color:white;border-color:#55746b}h1{font-size:clamp(30px,5vw,50px);letter-spacing:-.04em;margin:12px 0 8px}p{margin:0 0 12px}.muted,small{color:#4c6259}button,input,select{font:inherit;border:1px solid #b8c8bf;border-radius:9px;padding:10px 13px;background:white;color:inherit}button{cursor:pointer;font-weight:650}button:hover{filter:brightness(.93)}:focus-visible{outline:3px solid #ca7900;outline-offset:2px}.active,.primary{background:#155b46;color:white;border-color:#155b46}.card{background:white;border:1px solid #d5e1da;border-radius:17px;padding:20px;margin:16px 0}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}.metric{background:#dceae1;border-radius:14px;padding:14px}.metric:last-child{background:#133f32;color:white}.metric strong{display:block;font-size:clamp(20px,4vw,32px);margin-top:5px}h2{margin:0 0 12px;font-size:22px}form{display:flex;align-items:end;flex-wrap:wrap;gap:12px}label{display:grid;gap:5px;font-size:14px;flex:1}input,select{min-width:0;width:100%}nav select{width:auto}.entry{border-top:1px solid #dce6df;padding:13px 0}.entry small{display:block}.badge{border-radius:20px;background:#fff0ce;padding:5px 9px;font-size:14px}.confirmed{background:#d7efde}.disputed{background:#ffe0dd}.actions{display:flex;gap:7px;flex-wrap:wrap}.notice{min-height:24px;margin-top:12px}.tag{font-size:14px;color:#bad7ca}@media(max-width:520px){nav,main{padding:15px}.summary{gap:6px}.metric{padding:10px;font-size:14px}.card{padding:14px}form label{min-width:125px}}
+</style>
+<header><nav><div><strong>Wage Ledger</strong><div class="tag" id="demo"></div></div><select id="language" aria-label="Language"><option value="en">English</option><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option></select></nav></header>
+<main id="app"></main>
+<script>
+const labels={
+en:['Browser-only demo','Worker view','Contractor view','My wage record','Daily rate','Payday','Recorded earnings','Recorded payments','Recorded balance','Add an entry','Work day','Advance','Payment','Date','Amount','Add entry','Wage history','Download CSV','Awaiting confirmation','Confirmed','Disputed','Confirm','Dispute','Entry saved','This work day is already recorded','Job terms','Save terms','Payday note','No entries yet','Recorded by','Worker','Contractor','Totals include disputed and unconfirmed entries.','Terms saved','Overpaid'],
+ta:['உலாவி மாதிரி','தொழிலாளர் பார்வை','ஒப்பந்ததாரர் பார்வை','என் ஊதியப் பதிவு','தின ஊதியம்','சம்பள நாள்','பதிவு செய்த வருமானம்','பதிவு செய்த பணம்','பதிவு செய்த மீதி','பதிவு சேர்க்க','வேலை நாள்','முன்பணம்','ஊதியப் பணம்','தேதி','தொகை','சேமி','ஊதிய வரலாறு','CSV பதிவிறக்கம்','உறுதி நிலுவையில்','உறுதி செய்யப்பட்டது','மறுக்கப்பட்டது','உறுதி செய்','மறு','பதிவு சேமிக்கப்பட்டது','இந்த வேலை நாள் ஏற்கனவே பதிவாகியுள்ளது','வேலை விதிகள்','விதிகளைச் சேமி','சம்பள நாள் குறிப்பு','பதிவுகள் இல்லை','பதிவு செய்தவர்','தொழிலாளர்','ஒப்பந்ததாரர்','உறுதி செய்யாத மற்றும் மறுக்கப்பட்ட பதிவுகளும் மொத்தத்தில் உள்ளன.','விதிகள் சேமிக்கப்பட்டன','கூடுதல் பணம்'],
+hi:['ब्राउज़र डेमो','श्रमिक का दृश्य','ठेकेदार का दृश्य','मेरा मज़दूरी रिकॉर्ड','दैनिक दर','वेतन का दिन','दर्ज कमाई','दर्ज भुगतान','दर्ज बकाया','प्रविष्टि जोड़ें','काम का दिन','अग्रिम','भुगतान','तारीख','राशि','जोड़ें','मज़दूरी का इतिहास','CSV डाउनलोड करें','पुष्टि बाकी','पुष्टि हुई','विवादित','पुष्टि करें','विवाद दर्ज करें','प्रविष्टि सहेजी गई','यह काम का दिन पहले से दर्ज है','काम की शर्तें','शर्तें सहेजें','वेतन दिन का विवरण','अभी कोई प्रविष्टि नहीं','दर्ज करने वाला','श्रमिक','ठेकेदार','कुल में विवादित और अपुष्ट प्रविष्टियाँ शामिल हैं।','शर्तें सहेजी गईं','अधिक भुगतान']
+};
+const key='wage-ledger-demo-v1';
+let data;
+let lang=localStorage.getItem(key+'-lang')||'en', role='', token=sessionStorage.getItem(key+'-token')||'';
+const app=document.querySelector('#app'), language=document.querySelector('#language');
+language.value=lang;
+const t=i=>labels[lang][i];
+const money=n=>new Intl.NumberFormat(lang+'-IN',{style:'currency',currency:'INR',maximumFractionDigits:2,minimumFractionDigits:0}).format(n);
+const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const status={pending:18,confirmed:19,disputed:20};
+const ordered=()=>[...data.entries].reverse().sort((a,b)=>b.date.localeCompare(a.date));
+const controls={
+ en:['Sign in','Password','Refresh records','Sign out','Local demo','Account'],
+ ta:['உள்நுழை','கடவுச்சொல்','பதிவுகளைப் புதுப்பி','வெளியேறு','உள்ளூர் மாதிரி','கணக்கு'],
+ hi:['साइन इन','पासवर्ड','रिकॉर्ड ताज़ा करें','साइन आउट','स्थानीय डेमो','खाता']
+};
+async function request(route,body){
+ if(location.protocol==='file:')throw new Error('Start Wage Ledger using Start-Wage-Ledger.cmd, then open http://127.0.0.1:8765.');
+ const response=await fetch('/api/'+route,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body===undefined?undefined:JSON.stringify(body)});
+ const value=await response.json();
+ if(!response.ok)throw new Error(value.error);
+ return value;
+}
+function login(message=''){
+ const c=controls[lang];
+ document.documentElement.lang=lang;
+ document.querySelector('#demo').textContent=c[4];
+ app.innerHTML='<section class="card"><h1>'+c[0]+'</h1><form id="login"><label>'+c[5]+'<select name="role"><option value="worker">'+t(30)+'</option><option value="contractor">'+t(31)+'</option></select></label><label>'+c[1]+'<input name="password" type="password" required></label><button class="primary">'+c[0]+'</button></form><p class="notice" role="status">'+escape(message)+'</p><p class="muted">'+t(30)+' · <code>worker-demo</code>　'+t(31)+' · <code>contractor-demo</code></p></section>';
+ const form=app.querySelector('#login');
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  const fields=Object.fromEntries(new FormData(form));
+  try{
+   const account=await request('login',fields);
+   token=account.token;role=account.role;
+   sessionStorage.setItem(key+'-token',token);
+   sessionStorage.setItem(key+'-role',role);
+   data=await request('ledger');render();
+  }catch(error){app.querySelector('.notice').textContent=error.message}
+ };
+}
+async function change(route,body,message){
+ try{data=await request(route,body);render(message)}
+ catch(error){app.querySelector('.notice').textContent=error.message}
+}
+function reviewButtons(entry){
+ if(entry.status!=='pending'||entry.author===role)return '';
+ return '<div class="actions"><button data-review="confirmed" data-id="'+entry.id+'">'+t(21)+'</button><button data-review="disputed" data-id="'+entry.id+'">'+t(22)+'</button></div>';
+}
+function render(message=''){
+ document.documentElement.lang=lang;
+ const c=controls[lang]; document.querySelector('#demo').textContent=c[4];
+ const earned=data.entries.filter(e=>e.type===0).reduce((n,e)=>n+Math.round(e.amount*100),0)/100;
+ const paid=data.entries.filter(e=>e.type!==0).reduce((n,e)=>n+Math.round(e.amount*100),0)/100;
+ const contractor=role==='contractor';
+ const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+ app.innerHTML=`<div class="row"><div><h1>${t(3)}</h1><p class="muted">${t(4)} · ${money(data.rate)}　 ${t(5)} · ${escape(data.payday)}</p></div><div class="actions"><button id="refresh">${c[2]}</button><button id="logout">${c[3]}</button></div></div><p class="muted">${t(contractor?2:1)}</p>
+ <section class="summary">${[[t(6),earned],[t(7),paid],[earned>=paid?t(8):t(34),Math.abs(earned-paid)]].map(([name,n])=>`<div class="metric">${name}<strong>${money(n)}</strong></div>`).join('')}</section>
+ <p class="notice muted" role="status">${message||t(32)}</p>
+ ${contractor?`<section class="card"><h2>${t(25)}</h2><form id="terms"><label>${t(4)}<input name="rate" type="number" min=".01" max="1000000" step=".01" required value="${data.rate}"></label><label>${t(27)}<input name="payday" maxlength="60" required value="${escape(data.payday)}"></label><button class="primary">${t(26)}</button></form></section>`:''}
+ <section class="card"><h2>${t(9)}</h2><form id="entry"><label>${t(13)}<input name="date" type="date" value="${today}" max="${today}" required></label><label><span>${t(9)}</span><select name="type">${(contractor?[1,2]:[0,1,2]).map(i=>`<option value="${i}">${t(10+i)}</option>`).join('')}</select></label><label id="amount">${t(14)}<input name="amount" type="number" min=".01" max="10000000" step=".01"></label><button class="primary">${t(15)}</button></form></section>
+ <section class="card"><div class="row"><h2>${t(16)}</h2><button id="download">${t(17)}</button></div>${ordered().map(e=>`<div class="entry"><div><strong>${t(10+e.type)} · ${money(e.amount)}</strong><small>${e.date} · ${t(29)} ${t(e.author==='worker'?30:31)}</small></div><span class="badge ${e.status}">${t(status[e.status])}</span>${reviewButtons(e)}</div>`).join('')||t(28)}</section>`;
+ const form=app.querySelector('#entry');
+ function amount(){const work=form.elements.type.value==='0';app.querySelector('#amount').hidden=work;form.elements.amount.disabled=work;form.elements.amount.required=!work;}
+ form.elements.type.onchange=amount;
+ amount();
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const fields=new FormData(form), type=Number(fields.get('type')), date=fields.get('date');
+  if(type===0&&data.entries.some(e=>e.type===0&&e.date===date)){app.querySelector('.notice').textContent=t(24);return}
+  change('entry',{type,date,amount:Number(fields.get('amount'))},t(23));
+ };
+ const terms=app.querySelector('#terms');
+ if(terms)terms.onsubmit=event=>{
+  event.preventDefault();
+  const fields=new FormData(terms), payday=fields.get('payday').trim();
+  if(!payday){terms.elements.payday.focus();return}
+  change('terms',{rate:Number(fields.get('rate')),payday},t(33));
+ };
+}
+language.onchange=()=>{lang=language.value;localStorage.setItem(key+'-lang',lang);if(data)render();else login()};
+app.onclick=async event=>{
+ const button=event.target.closest('button');
+ if(!button)return;
+ if(button.id==='refresh')await change('ledger',undefined,'');
+ if(button.id==='logout'){
+  try{await request('logout',{})}catch{}
+  sessionStorage.removeItem(key+'-token');sessionStorage.removeItem(key+'-role');
+  token='';role='';data=null;login();
+ }
+ if(button.dataset.review)await change('review',{id:button.dataset.id,status:button.dataset.review},t(status[button.dataset.review]));
+ if(button.id==='download'){
+  const csv=[['Date','Type','Amount INR','Recorded by','Review status'],...ordered().map(e=>[e.date,['Work day','Advance','Payment'][e.type],e.amount,e.author,e.status])].map(row=>row.join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='wage-statement.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+};
+if(token){
+ role=sessionStorage.getItem(key+'-role');
+ request('ledger').then(ledger=>{data=ledger;render()}).catch(()=>login());
+}else login(location.protocol==='file:'?'Open this app with Start-Wage-Ledger.cmd. The server opens http://127.0.0.1:8765.':'');
+</script></html>
+
